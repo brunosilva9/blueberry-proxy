@@ -14,19 +14,18 @@ const RETRIES = 2;             // intento + 1 reintento
 const RETRY_DELAY_MS = 1500;
 const NOT_FOUND = 'No se encontraron resultados con el RUT ingresado.';
 
-const ALLOWED_ORIGINS = [
-  'https://brunosilva9.github.io',
-  'http://localhost:5173',
-  'http://localhost:4173',
-  'http://localhost:3000',
-];
+const ALLOWED_ORIGINS = ['https://brunosilva9.github.io'];
+// cualquier puerto local, porque Vite salta de puerto si el 5173 esta ocupado
+const LOCALHOST_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const isAllowedOrigin = (origin) =>
+  ALLOWED_ORIGINS.includes(origin) || LOCALHOST_RE.test(origin);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- CORS -------------------------------------------------------------------
 app.use((req, res, next) => {
   const { origin } = req.headers;
-  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     res.set('Access-Control-Allow-Origin', origin);
   }
   res.set('Vary', 'Origin');
