@@ -1,20 +1,21 @@
 {
   "name": "blueberry-proxy",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Proxy CORS + scraper de cosecha.frutoslaaguada.cl para blueberrywatery",
   "main": "index.js",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
-    "express": "^5.1.0",
-    "form-data": "^4.0.3",
-    "node-fetch": "^3.3.2"
+    "cheerio": "^1.1.2",
+    "express": "^5.1.0"
   }
-  
 }
