@@ -1,5 +1,5 @@
 import express from 'express';
-import * as cheerio from 'cheerio';
+import { parseCosecha } from './parse.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -12,7 +12,6 @@ const CACHE_TTL = 10 * 60 * 1000;
 const UPSTREAM_TIMEOUT = 15000;
 const RETRIES = 2;             // intento + 1 reintento
 const RETRY_DELAY_MS = 1500;
-const NOT_FOUND = 'No se encontraron resultados con el RUT ingresado.';
 
 const ALLOWED_ORIGINS = ['https://brunosilva9.github.io'];
 // cualquier puerto local, porque Vite salta de puerto si el 5173 esta ocupado
@@ -67,43 +66,6 @@ async function fetchHtml(rutdv) {
   }
 }
 
-// "13/02/2026" -> "2026-02-13"
-function toIso(ddmmyyyy) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(ddmmyyyy);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
-}
-
-function parse(html, rutdv) {
-  const $ = cheerio.load(html);
-  const heading = $('h5').first().text().trim();
-  if (!heading || heading.startsWith(NOT_FOUND)) return null;
-
-  const rows = [];
-  $('tr').each((_, el) => {
-    const cells = $(el).find('td');
-    if (cells.length < 5) return;                      // salta la fila "Total Kilos"
-    const date = $(cells[1]).text().trim();
-    const iso = toIso(date);
-    const kilos = parseFloat($(cells[4]).text().trim());
-    if (!iso || Number.isNaN(kilos)) return;
-    rows.push({
-      week: parseInt($(cells[0]).text().trim(), 10) || null,
-      date,
-      iso,
-      boxes: parseInt($(cells[2]).text().trim(), 10) || 0,
-      species: $(cells[3]).text().trim(),
-      kilos,
-    });
-  });
-
-  return {
-    rutdv,
-    name: heading.split(':')[0].trim(),
-    rows,
-    total: Math.round(rows.reduce((sum, r) => sum + r.kilos, 0) * 100) / 100,
-  };
-}
-
 async function getWorker(rutdv) {
   const hit = cache.get(rutdv);
   if (hit && Date.now() - hit.at < CACHE_TTL) return { data: hit.data, cached: true };
@@ -111,7 +73,7 @@ async function getWorker(rutdv) {
   if (inFlight.has(rutdv)) return { data: await inFlight.get(rutdv), cached: true };
 
   const task = (async () => {
-    const data = parse(await fetchHtml(rutdv), rutdv);
+    const data = parseCosecha(await fetchHtml(rutdv), rutdv);
     cache.set(rutdv, { data, at: Date.now() });
     return data;
   })();
